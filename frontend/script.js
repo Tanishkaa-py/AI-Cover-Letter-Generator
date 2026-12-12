@@ -24,7 +24,7 @@ async function generateLetter() {
       if (result.letter) {
         document.getElementById("output").value = result.letter;
       } else {
-        document.getElementById("output").value = "Error generating letter";
+        document.getElementById("output").value = result.error || "Error generating letter";
       }
   
     } catch (error) {
@@ -47,6 +47,8 @@ async function generateLetter() {
     const fileInput = document.getElementById("resume");
   
     if (!fileInput.files[0]) {
+      // Hide the spinner before returning, otherwise it keeps spinning forever.
+      document.getElementById("loading").classList.add("hidden");
       alert("Please upload a PDF file");
       return;
     }
@@ -65,7 +67,7 @@ async function generateLetter() {
       if (result.letter) {
         document.getElementById("output").value = result.letter;
       } else {
-        document.getElementById("output").value = "Error processing resume";
+        document.getElementById("output").value = result.error || "Error processing resume";
       }
   
     } catch (error) {

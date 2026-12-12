@@ -1,0 +1,16 @@
+  ✔ returns a letter built from all four fields
+  ✖ rejects a request with a missing required field instead of sending 'undefined' to the model
+  ✖ rejects fields that are only whitespace
+  ✖ returns a generic 502 without internal details when the model call fails
+✖ POST /generate
+Resume Route Error: TypeError: pdfParse is not a function
+  ✖ reads the uploaded PDF and includes its text in the prompt
+  ✔ returns 400 when no file is uploaded
+Resume Route Error: TypeError: pdfParse is not a function
+  ✖ returns 400, not 500, when the file is not a PDF
+Resume Route Error: TypeError: pdfParse is not a function
+  ✖ rejects a resume upload with a missing required field
+✖ POST /generate-with-resume
+ℹ tests 8
+ℹ pass 2
+ℹ fail 6
