@@ -1,0 +1,21 @@
+  ✔ returns a letter built from all four fields
+  ✔ rejects a request with a missing required field instead of sending 'undefined' to the model
+  ✔ rejects fields that are only whitespace
+  ✔ returns a generic 502 without internal details when the model call fails
+✔ POST /generate
+  ✔ reads the uploaded PDF and includes its text in the prompt
+  ✔ returns 400 when no file is uploaded
+  ✔ returns 400, not 500, when the file is not a PDF
+  ✔ rejects a resume upload with a missing required field
+✔ POST /generate-with-resume
+  ✔ returns 400 for a PDF with no extractable text (e.g. a scan)
+  ✔ returns 400 for a file that starts like a PDF but is corrupt
+  ✔ returns 400 for a file over 5 MB
+  ✔ sends at most 5,000 characters of resume text to the model
+✔ POST /generate-with-resume edge cases
+  ✔ missingFields lists absent, empty, whitespace and non-string fields
+  ✔ isPdf checks the %PDF- signature
+✔ helpers
+ℹ tests 14
+ℹ pass 14
+ℹ fail 0

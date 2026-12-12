@@ -111,3 +111,73 @@ describe("POST /generate-with-resume", () => {
     assert.match(res.body.error, /role/);
   });
 });
+
+describe("POST /generate-with-resume edge cases", () => {
+  const fields = { name: "Jane Doe", role: "Integrations Engineer", company: "Acme" };
+
+  test("returns 400 for a PDF with no extractable text (e.g. a scan)", async () => {
+    const model = fakeModel();
+    const res = await request(createApp(model))
+      .post("/generate-with-resume")
+      .field(fields)
+      .attach("resume", path.join(FIXTURES, "blank.pdf"));
+
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /No text found/);
+    assert.equal(model.prompts.length, 0);
+  });
+
+  test("returns 400 for a file that starts like a PDF but is corrupt", async () => {
+    const model = fakeModel();
+    const res = await request(createApp(model))
+      .post("/generate-with-resume")
+      .field(fields)
+      .attach("resume", Buffer.from("%PDF-1.7\nthis is not really a pdf"), "broken.pdf");
+
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /Could not read that PDF/);
+  });
+
+  test("returns 400 for a file over 5 MB", async () => {
+    const big = Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(5 * 1024 * 1024 + 1)]);
+    const res = await request(createApp(fakeModel()))
+      .post("/generate-with-resume")
+      .field(fields)
+      .attach("resume", big, "big.pdf");
+
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /5 MB/);
+  });
+
+  test("sends at most 5,000 characters of resume text to the model", async () => {
+    const model = fakeModel();
+    await request(createApp(model))
+      .post("/generate-with-resume")
+      .field(fields)
+      .attach("resume", path.join(FIXTURES, "long-resume.pdf"));
+
+    const prompt = model.prompts[0];
+    assert.match(prompt, /Line 000/, "the start of the resume is kept");
+    assert.doesNotMatch(prompt, /Line 159/, "text past the limit is cut");
+    const resumePart = prompt.split("Resume Content:")[1].split("Format the letter")[0].trim();
+    assert.ok(resumePart.length <= 5000, `resume text was ${resumePart.length} chars`);
+  });
+});
+
+describe("helpers", () => {
+  const { missingFields, isPdf } = require("../app");
+
+  test("missingFields lists absent, empty, whitespace and non-string fields", () => {
+    assert.deepEqual(
+      missingFields({ a: "ok", b: "", c: "   ", e: 42 }, ["a", "b", "c", "d", "e"]),
+      ["b", "c", "d", "e"]
+    );
+    assert.deepEqual(missingFields(undefined, ["a"]), ["a"]);
+  });
+
+  test("isPdf checks the %PDF- signature", () => {
+    assert.equal(isPdf(Buffer.from("%PDF-1.4 ...")), true);
+    assert.equal(isPdf(Buffer.from("hello")), false);
+    assert.equal(isPdf(Buffer.from("")), false);
+  });
+});
